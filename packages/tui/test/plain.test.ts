@@ -776,3 +776,27 @@ test("a select answer that names nothing is asked again", () => {
   assert.ok(result.stdout.includes('No item matches "Nonesuch".'), result.stdout)
   assert.ok(result.stdout.includes("RESULT library"), result.stdout)
 })
+
+test("a piped multiselect answer can name multi-word labels", () => {
+  const code = `
+    import { multiselect } from ${promptUrl}
+    const items = [
+      { value: "ny", label: "New York" },
+      { value: "sf", label: "San Francisco" },
+    ]
+    const picked = await multiselect({ message: "Cities", items })
+    process.stdout.write("RESULT " + JSON.stringify(picked) + "\\n")
+  `
+  const one = run(code, "New York\n")
+  assert.equal(one.status, 0, one.stderr)
+  assert.ok(one.stdout.includes("✔ Cities New York"), one.stdout)
+  const first = one.stdout.split("\n").find((line) => line.startsWith("RESULT "))
+  assert.ok(first, one.stdout)
+  assert.deepEqual(JSON.parse(first.slice(7)), ["ny"])
+
+  const two = run(code, "New York, San Francisco\n")
+  assert.equal(two.status, 0, two.stderr)
+  const second = two.stdout.split("\n").find((line) => line.startsWith("RESULT "))
+  assert.ok(second, two.stdout)
+  assert.deepEqual(JSON.parse(second.slice(7)), ["ny", "sf"])
+})

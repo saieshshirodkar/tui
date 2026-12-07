@@ -337,16 +337,29 @@ async function selectLines(options: SelectOptions) {
 
 /** The values a line picks, from numbers and labels separated by commas or spaces. */
 function valuesOf(items: readonly ListboxItem[], answer: string) {
+  const whole = answer.trim()
+  const one = whole ? itemOf(items, whole) : undefined
+  if (one) {
+    return [one.value]
+  }
   const values: string[] = []
-  for (const part of answer.trim().split(/[,\s]+/)) {
-    if (!part) {
+  for (const group of whole.split(",")) {
+    const word = group.trim()
+    if (!word) {
       continue
     }
-    const item = itemOf(items, part)
-    if (!item) {
-      return null
+    const item = itemOf(items, word)
+    if (item) {
+      values.push(item.value)
+      continue
     }
-    values.push(item.value)
+    for (const part of word.split(/\s+/)) {
+      const each = itemOf(items, part)
+      if (!each) {
+        return null
+      }
+      values.push(each.value)
+    }
   }
   return values
 }
