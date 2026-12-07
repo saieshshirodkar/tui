@@ -110,9 +110,13 @@ function createTabs() {
           if (mouse?.action !== "press" || mouse.button !== "left" || mouse.y !== list.rect.y) {
             return false
           }
+          const right = list.rect.x + list.rect.columns
           let column = list.rect.x
           for (const item of list.api.items()) {
             const width = widthOf(` ${item.label || item.value} `)
+            if (column + width > right) {
+              return false
+            }
             if (mouse.x >= column && mouse.x < column + width) {
               list.api.open(item.value, key)
               return true

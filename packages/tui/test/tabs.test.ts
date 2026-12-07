@@ -55,6 +55,37 @@ test("tabs wrap by default", () => {
   assert.deepEqual(opened, ["logs", "chat"])
 })
 
+test("a click on a tab the list didn't draw opens nothing", () => {
+  const opened: string[] = []
+  const narrow = [
+    { value: "a", label: "AAAA" },
+    { value: "b", label: "BBBB" },
+    { value: "c", label: "CCCC" },
+  ]
+  const app = createTestApp({
+    columns: 9,
+    rows: 1,
+    mouse: true,
+    view: (frame) =>
+      Tabs.Root(
+        frame,
+        {
+          id: "tabs",
+          items: narrow,
+          defaultValue: "c",
+          onValueChange: (value) => opened.push(value),
+        },
+        (root) => Tabs.List(root, frame.rect),
+      ),
+  })
+  assert.deepEqual(app.screen(), [" AAAA"])
+  app.click(7, 0)
+  assert.deepEqual(opened, [], "a tab past the right edge takes no click")
+  assert.deepEqual(app.screen(), [" AAAA"])
+  app.click(2, 0)
+  assert.deepEqual(opened, ["a"], "a tab on screen still opens")
+})
+
 test("an agent opens a tab", () => {
   const app = createTestApp({
     columns: 30,
