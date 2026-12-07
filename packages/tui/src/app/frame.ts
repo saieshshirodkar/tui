@@ -533,14 +533,7 @@ function inset(rect: Rect, padding: number | readonly [number, number]) {
  * @experimental
  */
 function center(rect: Rect, columns: number, rows: number) {
-  const width = Math.min(columns, rect.columns)
-  const height = Math.min(rows, rect.rows)
-  return {
-    x: rect.x + Math.floor((rect.columns - width) / 2),
-    y: rect.y + Math.floor((rect.rows - height) / 2),
-    columns: width,
-    rows: height,
-  }
+  return align(rect, { width: columns, height: rows, horizontal: "center", vertical: "center" })
 }
 
 export {

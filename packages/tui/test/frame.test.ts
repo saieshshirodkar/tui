@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { align, type Rect, split } from "../src/index.ts"
+import { align, center, type Rect, split } from "../src/index.ts"
 
 const rect = (columns: number, rows = 4): Rect => ({ x: 0, y: 0, columns, rows })
 
@@ -250,4 +250,16 @@ test("align on an odd gap keeps every cell inside the parent", () => {
       assert.ok(part.x + part.columns <= parent.x + parent.columns, `${horizontal} ${width} right`)
     }
   }
+})
+
+test("center clips sizes the same way align does", () => {
+  const parent: Rect = { x: 2, y: 3, columns: 10, rows: 8 }
+  const aligned = (columns: number, rows: number) =>
+    align(parent, { width: columns, height: rows, horizontal: "center", vertical: "center" })
+  assert.deepEqual(center(parent, 5, 3), aligned(5, 3))
+  assert.deepEqual(center(parent, 30, 20), aligned(30, 20))
+  assert.deepEqual(center(parent, 0, 0), aligned(0, 0))
+  assert.deepEqual(center(parent, -4, -2), aligned(-4, -2))
+  assert.deepEqual(center(parent, NaN, 2), aligned(NaN, 2))
+  assert.deepEqual(center(parent, 3.5, 2.5), aligned(3.5, 2.5))
 })
