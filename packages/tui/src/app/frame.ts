@@ -494,6 +494,13 @@ function split(rect: Rect, direction: "rows" | "columns", sizes: SplitSizes, gap
     excess += part.size
   }
   for (let index = parts.length - 1; index >= 0 && excess > 0; index--) {
+    const part = parts[index]
+    const take = Math.min(Math.max(0, part.size - part.min), excess)
+    part.size -= take
+    excess -= take
+  }
+  // When even the minimums do not fit, the rect still wins: trim from the last parts.
+  for (let index = parts.length - 1; index >= 0 && excess > 0; index--) {
     const take = Math.min(parts[index].size, excess)
     parts[index].size -= take
     excess -= take

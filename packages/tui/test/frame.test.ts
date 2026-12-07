@@ -61,6 +61,30 @@ test("percent, min and max keep a sidebar in range while the content fills the r
   )
 })
 
+test("split keeps a part at its minimum while the last parts shrink", () => {
+  assert.deepEqual(
+    sizes(
+      split(rect(10), "columns", [
+        { cells: 8, min: 5 },
+        { cells: 8, min: 5 },
+      ]),
+      "columns",
+    ),
+    [5, 5],
+  )
+  assert.deepEqual(
+    sizes(
+      split(rect(10), "columns", [
+        { cells: 8, min: 6 },
+        { cells: 8, min: 6 },
+      ]),
+      "columns",
+    ),
+    [6, 4],
+    "when the minimums do not fit, the result still fits the rect",
+  )
+})
+
 test("percentages and cells never exceed the rect and rounding sums exactly", () => {
   assert.deepEqual(
     sizes(split(rect(7), "columns", [{ percent: 50 }, { percent: 50 }]), "columns"),
