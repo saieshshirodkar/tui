@@ -171,7 +171,7 @@ function key(name: KeyName, text = "", modifiers: number = 0, event: KeyEvent = 
 function controlKey(code: number, alt: boolean): Key {
   const modifiers = alt ? 3 : 1
   if (code === 0x0d) {
-    return alt ? key("newline") : key("enter")
+    return alt ? key("newline", "", modifiers) : key("enter")
   }
   if (code === 0x0a) {
     return key("newline", "", modifiers)
