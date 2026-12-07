@@ -307,6 +307,67 @@ test("alternate scroll is given back on suspend and taken again on resume", asyn
   }
 })
 
+test("a stop the system ignores still takes the terminal back", async () => {
+  const stream = fakeTerminal()
+  const original = process.kill
+  process.kill = (pid, signal) => {
+    if (signal === "SIGTSTP") {
+      return true
+    }
+    return original.call(process, pid, signal)
+  }
+  try {
+    const terminal = bindTerminal({
+      input: stream.input,
+      output: stream.output,
+      mouse: false,
+      onKey: () => {},
+    })
+    const mark = stream.text().length
+    terminal.suspend()
+    assert.match(stream.text().slice(mark), /\x1b\[\?1049l/, "the alternate screen is given back")
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    assert.match(
+      stream.text().slice(mark),
+      /\x1b\[\?1049h/,
+      "the terminal is taken again without SIGCONT",
+    )
+    terminal.restore()
+  } finally {
+    process.kill = original
+  }
+})
+
+test("restore during an ignored stop does not retake the terminal", async () => {
+  const stream = fakeTerminal()
+  const original = process.kill
+  process.kill = (pid, signal) => {
+    if (signal === "SIGTSTP") {
+      return true
+    }
+    return original.call(process, pid, signal)
+  }
+  try {
+    const terminal = bindTerminal({
+      input: stream.input,
+      output: stream.output,
+      mouse: false,
+      onKey: () => {},
+    })
+    terminal.suspend()
+    const mark = stream.text().length
+    terminal.restore()
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    assert.doesNotMatch(
+      stream.text().slice(mark),
+      /\x1b\[\?1049h/,
+      "a finished app stays off the alternate screen",
+    )
+  } finally {
+    process.kill = original
+  }
+})
+
 test("a clicks-only mouse is given back on suspend and taken again on resume", async () => {
   const stream = fakeTerminal()
   const original = process.kill

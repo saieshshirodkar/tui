@@ -269,6 +269,9 @@ function bindTerminal(options: TerminalOptions) {
   // Keeps the event loop alive while stopped: resumed, the process must still be there to take
   // the terminal again.
   let keeper: ReturnType<typeof setInterval> | null = null
+  // Restarts the app when a stop the system ignored sends no SIGCONT. Timers do not run while the
+  // process is stopped, so a real stop still waits for SIGCONT.
+  let resumeTimer: ReturnType<typeof setTimeout> | null = null
   // stdin and stdout keep their one listener across suspends: leaving removes neither, so entering
   // must not add a second one.
   let inputWatched = false
@@ -467,6 +470,16 @@ function bindTerminal(options: TerminalOptions) {
 
   /** Puts the terminal back: every mode the app turned on, the cursor shown, and the screen it took. */
   function leave() {
+    // A restore during a suspend arrives here with `bound` already false. Clear the suspend's own
+    // timers before that guard so a finished app cannot take the terminal back later.
+    if (resumeTimer !== null) {
+      clearTimeout(resumeTimer)
+      resumeTimer = null
+    }
+    if (keeper !== null) {
+      clearInterval(keeper)
+      keeper = null
+    }
     if (!bound) {
       return
     }
@@ -666,6 +679,7 @@ function bindTerminal(options: TerminalOptions) {
     // Our SIGTSTP listener is gone, so the signal stops the process as the shell's Ctrl+Z does.
     try {
       process.kill(process.pid, "SIGTSTP")
+      resumeTimer = setTimeout(onContinue, 100)
     } catch {
       // A platform without job control: take the terminal back and draw it again.
       suspended = false
@@ -688,6 +702,10 @@ function bindTerminal(options: TerminalOptions) {
 
   function onContinue() {
     unwatch("SIGCONT", onContinue)
+    if (resumeTimer !== null) {
+      clearTimeout(resumeTimer)
+      resumeTimer = null
+    }
     if (!suspended) {
       return
     }
