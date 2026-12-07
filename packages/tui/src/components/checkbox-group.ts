@@ -77,6 +77,9 @@ function createCheckboxGroup() {
       }
       /** Checks an unchecked item and unchecks a checked one, keeping the items' order. */
       function toggle(value: string, key: Key | null) {
+        if (context.props().disabled === true) {
+          return false
+        }
         const was = state.value.get()
         const on = !was.includes(value)
         const next = items()
@@ -85,6 +88,9 @@ function createCheckboxGroup() {
         return state.value.set(next, key ? "item-press" : "imperative", key)
       }
       function submit(key: Key | null) {
+        if (context.props().disabled === true) {
+          return false
+        }
         const done = context.props().onSubmit
         if (!done) {
           return false
@@ -93,6 +99,9 @@ function createCheckboxGroup() {
         return true
       }
       function navigate(key: Key) {
+        if (context.props().disabled === true) {
+          return false
+        }
         const all = items().map((item) => item.value)
         const at = current()
         const moved = navigation.move(all, at, key)
@@ -134,10 +143,17 @@ function createCheckboxGroup() {
       }
     },
     agent: (root) => ({
-      state: { value: root.state.value.get(), highlighted: root.api.current() },
+      state: {
+        value: root.state.value.get(),
+        highlighted: root.api.current(),
+        disabled: root.props.disabled === true,
+      },
       items: root.api.items(),
       actions: {
         toggle: (args) => {
+          if (root.props.disabled === true) {
+            return "it is disabled"
+          }
           const value = args[0] ?? ""
           if (!root.api.items().some((item) => item.value === value)) {
             return `no item "${value}"`
@@ -145,7 +161,12 @@ function createCheckboxGroup() {
           root.api.toggle(value, null)
           return ""
         },
-        submit: () => (root.api.submit() ? "" : "it has no onSubmit"),
+        submit: () => {
+          if (root.props.disabled === true) {
+            return "it is disabled"
+          }
+          return root.api.submit() ? "" : "it has no onSubmit"
+        },
       },
     }),
     slots: (slot, Root) => {

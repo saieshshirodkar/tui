@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { createAgent } from "../src/agent/agent.ts"
-import { CheckboxGroup, createTestApp } from "../src/index.ts"
+import { CheckboxGroup, createKeyReader, createTestApp, type Key } from "../src/index.ts"
 import { multiselectPrompt } from "../src/prompt/prompt.ts"
 
 const items = [
@@ -90,4 +90,74 @@ test("an agent checks items and submits", () => {
     agent.act({ steps: [{ ref: "steps", action: "toggle", args: ["x"] }] }).error,
     /no item "x"/,
   )
+})
+
+test("a disabled group takes no actions from its api", () => {
+  const changes: (readonly string[])[] = []
+  const submitted: (readonly string[])[] = []
+  let actions:
+    | {
+        toggle: (value: string, key: Key | null) => boolean
+        submit: () => boolean
+        navigate: (key: Key) => boolean
+      }
+    | undefined
+  createTestApp({
+    columns: 20,
+    rows: 3,
+    view: (frame) =>
+      CheckboxGroup.Root(
+        frame,
+        {
+          id: "steps",
+          disabled: true,
+          items,
+          onValueChange: (value) => changes.push(value),
+          onSubmit: (value) => submitted.push(value),
+        },
+        (root) => {
+          actions = root.api
+          CheckboxGroup.Content(root, frame.rect)
+        },
+      ),
+  })
+  const space = createKeyReader().read(" ")[0] as Key
+  assert.equal(actions?.toggle("lint", null), false)
+  assert.equal(actions?.submit(), false)
+  assert.equal(actions?.navigate(space), false)
+  assert.deepEqual(changes, [])
+  assert.deepEqual(submitted, [])
+})
+
+test("a disabled group refuses agent actions", () => {
+  const changes: (readonly string[])[] = []
+  const submitted: (readonly string[])[] = []
+  const app = createTestApp({
+    columns: 20,
+    rows: 3,
+    view: (frame) =>
+      CheckboxGroup.Root(
+        frame,
+        {
+          id: "steps",
+          disabled: true,
+          items,
+          onValueChange: (value) => changes.push(value),
+          onSubmit: (value) => submitted.push(value),
+        },
+        (root) => CheckboxGroup.Content(root, frame.rect),
+      ),
+  })
+  const agent = createAgent(app)
+  const toggle = agent.act({ steps: [{ ref: "steps", action: "toggle", args: ["lint"] }] })
+  assert.equal(toggle.ok, false)
+  assert.match(toggle.error, /it is disabled/)
+  assert.deepEqual(toggle.changes, [])
+  assert.deepEqual(changes, [])
+
+  const submit = agent.act({ steps: [{ ref: "steps", action: "submit", args: [] }] })
+  assert.equal(submit.ok, false)
+  assert.match(submit.error, /it is disabled/)
+  assert.deepEqual(submitted, [])
+  assert.equal(agent.snapshot().components[0]?.state.disabled, true)
 })
