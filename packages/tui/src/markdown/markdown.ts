@@ -351,7 +351,12 @@ function createMarkdown(styles: Styles, theme: Theme = defaultTheme) {
   }
 
   function table(rows: string[][], columns: number) {
-    const count = Math.max(...rows.map((row) => row.length))
+    let count = 0
+    for (const row of rows) {
+      if (row.length > count) {
+        count = row.length
+      }
+    }
     const pieces = rows.map((row, at) =>
       Array.from({ length: count }, (_, column) => {
         const out: Piece[] = []
@@ -359,23 +364,45 @@ function createMarkdown(styles: Styles, theme: Theme = defaultTheme) {
         return out
       }),
     )
-    const widths = Array.from({ length: count }, (_, column) =>
-      Math.max(1, ...pieces.map((row) => widthOf(row[column].map((piece) => piece.text).join("")))),
-    )
+    const widths: number[] = []
+    for (let column = 0; column < count; column++) {
+      let width = 1
+      for (const row of pieces) {
+        let cell = ""
+        for (const piece of row[column]) {
+          cell += piece.text
+        }
+        const measured = widthOf(cell)
+        if (measured > width) {
+          width = measured
+        }
+      }
+      widths.push(width)
+    }
     const room = columns - 3 * (count - 1)
     // Too wide: the widest column gives up a cell at a time, and its cells wrap.
     while (widths.reduce((sum, width) => sum + width, 0) > room) {
-      const widest = widths.indexOf(Math.max(...widths))
-      if (widths[widest] <= 3) {
+      let widest = 0
+      for (let column = 1; column < widths.length; column++) {
+        if ((widths[column] ?? 0) > (widths[widest] ?? 0)) {
+          widest = column
+        }
+      }
+      if ((widths[widest] ?? 0) <= 3) {
         break
       }
-      widths[widest]--
+      widths[widest] = (widths[widest] ?? 0) - 1
     }
     const muted = styleOf(MUTED)
     const lines: Line[] = []
     pieces.forEach((row, at) => {
       const wrapped = row.map((cell, column) => flow(cell, widths[column]))
-      const height = Math.max(...wrapped.map((cell) => cell.length))
+      let height = 0
+      for (const cell of wrapped) {
+        if (cell.length > height) {
+          height = cell.length
+        }
+      }
       for (let y = 0; y < height; y++) {
         const line: Line = []
         wrapped.forEach((cell, column) => {

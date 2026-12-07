@@ -85,6 +85,13 @@ test("code blocks keep their spaces and break anywhere; tables fit their width",
   ])
 })
 
+test("a very large table does not overflow the call stack", () => {
+  const many = `| a |\n|---|\n${"| x |\n".repeat(150_000)}`
+  assert.ok(markdown.lines(many, 20).length > 0)
+  const wide = `|${"a|".repeat(200_000)}\n|${"-|".repeat(200_000)}`
+  assert.ok(markdown.lines(wide, 20).length > 0)
+})
+
 test("deeply nested quotes and lists lay their words out instead of overflowing", () => {
   for (const marker of ["> ", "- "]) {
     const lines = markdown.lines(marker.repeat(5000) + "hello", 80)
