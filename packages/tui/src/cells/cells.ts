@@ -67,9 +67,9 @@ function release(cells: Cells, at: number, rowStart: number, rowEnd: number) {
 }
 
 /**
- * Writes one line of `text` at column `x` of row `y`, in `style`, clipped to `right` (exclusive)
- * and the screen. Returns the column after the last cell written. A wide character that would
- * cross the edge is left out and its cell filled with a space.
+ * Writes one line of `text` at column `x` of row `y`, in `style`, clipped to `left` and `right`
+ * (exclusive) and the screen. Returns the column after the last cell written. A wide character
+ * that would cross an edge is left out and its cell filled with a space.
  * @experimental
  */
 function write(
@@ -79,6 +79,7 @@ function write(
   text: string,
   style: number = 0,
   right: number = cells.columns,
+  left: number = 0,
 ) {
   let column = x | 0
   const row = y | 0
@@ -99,7 +100,7 @@ function write(
     if (
       unit >= 0x20 &&
       unit < 0x7f &&
-      column >= 0 &&
+      column >= left &&
       (index + 1 === length || text.charCodeAt(index + 1) < 0x80)
     ) {
       const at = rowStart + column
@@ -121,7 +122,7 @@ function write(
     if (width === 0) {
       continue
     }
-    if (column < 0) {
+    if (column < left) {
       column += width
       continue
     }

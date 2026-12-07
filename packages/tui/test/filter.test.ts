@@ -105,6 +105,36 @@ test("drawMatches styles each match's cells, after wide characters too", () => {
   assert.deepEqual(styles, [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1])
 })
 
+test("drawMatches clips text that starts left of its clip", () => {
+  let match = 0
+  const app = createTestApp({
+    columns: 10,
+    rows: 1,
+    view: (frame) => {
+      match = frame.styles.style(frame.theme.match)
+      drawMatches(frame, -3, 0, "hello", "o", 0, { x: 0, y: 0, columns: 5, rows: 1 })
+    },
+  })
+  assert.equal(app.screen()[0], "lo")
+  const styles = Array.from(app.frame.cells.styles.subarray(0, 2), (id) => id === match)
+  assert.deepEqual(styles, [false, true])
+})
+
+test("drawMatches skips a wide match straddling the left clip", () => {
+  let match = 0
+  const app = createTestApp({
+    columns: 6,
+    rows: 1,
+    view: (frame) => {
+      match = frame.styles.style(frame.theme.match)
+      drawMatches(frame, 0, 0, "日b", "日", 0, { x: 1, y: 0, columns: 4, rows: 1 })
+    },
+  })
+  assert.equal(app.screen()[0], "  b")
+  const styles = Array.from(app.frame.cells.styles.subarray(0, 2), (id) => id === match)
+  assert.deepEqual(styles, [false, false])
+})
+
 test("a table of many rows moves by key without searching them all", () => {
   const rows = Array.from({ length: 200_000 }, (_, index) => ({
     value: String(index),

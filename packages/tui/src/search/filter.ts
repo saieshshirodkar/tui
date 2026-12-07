@@ -201,9 +201,9 @@ function drawMatches(
   }
   const cells = frame.cells
   const base = typeof style === "number" ? style : frame.styles.style(style)
-  const end = Math.min(cells.columns, clip.x + clip.columns)
-  const left = Math.max(x, clip.x)
-  const after = write(cells, left, y, value, base, end)
+  const left = clip.x | 0
+  const end = Math.min(cells.columns, (clip.x + clip.columns) | 0)
+  const after = write(cells, x, y, value, base, end, left)
   let start = findMatch(value, query)
   if (start < 0 || y < 0 || y >= cells.rows) {
     return after
@@ -211,7 +211,7 @@ function drawMatches(
   const id = typeof match === "number" ? match : frame.styles.style(match)
   const rowStart = y * cells.columns
   // Walks the line as `write` lays it out, column by column, and restyles the matches' cells.
-  let column = left
+  let column = x
   let index = 0
   while (index < value.length && column < end && start >= 0) {
     const unit = value.charCodeAt(index)
@@ -222,9 +222,9 @@ function drawMatches(
       next = clusterEnd(packed)
       width = clusterWidth(packed)
     }
-    if (index >= start) {
+    if (index >= start && column >= left) {
       for (let cell = column; cell < column + width && cell < end; cell++) {
-        if (cell >= 0) {
+        if (cell >= left) {
           cells.styles[rowStart + cell] = id
         }
       }

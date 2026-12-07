@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { align, center, type Rect, split } from "../src/index.ts"
+import { align, center, createTestApp, type Rect, split, text } from "../src/index.ts"
 
 const rect = (columns: number, rows = 4): Rect => ({ x: 0, y: 0, columns, rows })
 
@@ -250,6 +250,29 @@ test("align on an odd gap keeps every cell inside the parent", () => {
       assert.ok(part.x + part.columns <= parent.x + parent.columns, `${horizontal} ${width} right`)
     }
   }
+})
+
+test("text clips what starts left of its clip", () => {
+  const app = createTestApp({
+    columns: 10,
+    rows: 1,
+    view: (frame) => text(frame, -3, 0, "hello", 0, { x: 0, y: 0, columns: 5, rows: 1 }),
+  })
+  assert.equal(app.screen()[0], "lo")
+
+  const inside = createTestApp({
+    columns: 10,
+    rows: 1,
+    view: (frame) => text(frame, 1, 0, "hello", 0, { x: 2, y: 0, columns: 5, rows: 1 }),
+  })
+  assert.equal(inside.screen()[0], "  ello")
+
+  const wide = createTestApp({
+    columns: 6,
+    rows: 1,
+    view: (frame) => text(frame, -1, 0, "a日bc", 0, { x: 0, y: 0, columns: 4, rows: 1 }),
+  })
+  assert.equal(wide.screen()[0], "日bc")
 })
 
 test("center clips, floors and clamps sizes the way align does", () => {
