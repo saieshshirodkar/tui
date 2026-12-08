@@ -51,6 +51,12 @@ test("characters past ASCII keep what follows them: marks, selectors, joiners an
   assert.equal(widthOf("☺︎"), 1, "a text selector keeps it narrow")
   assert.equal(widthOf("☝🏽"), 2, "a skin tone joins a pictograph")
   assert.equal(widthOf("\u2764\ufe0f\u200d\u{1f525}"), 2, "a joiner makes one emoji")
+  assert.equal(
+    widthOf("\u2764\u200d\u2764"),
+    2,
+    "a joined BMP pictograph is two columns without VS16",
+  )
+  assert.equal(widthOf("\u2600\u200d\u2601"), 2, "joined BMP symbols are two columns without VS16")
   assert.equal(widthOf("·", 2), 2, "ambiguous characters take the width asked for")
   assert.equal(wrap("漢字漢字", 4).join("|"), "漢字|漢字")
 })

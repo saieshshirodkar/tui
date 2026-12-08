@@ -86,6 +86,7 @@ function scanCluster(text: string, index: number, ambiguousWidth: number): NoThr
     } else if (next === ZWJ) {
       const joined = text.codePointAt(end + 1) ?? 0
       if (emoji && isPictographic(joined)) {
+        width = 2
         end += 1 + sizeOf(joined)
         continue
       }
