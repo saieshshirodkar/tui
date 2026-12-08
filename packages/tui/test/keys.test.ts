@@ -31,6 +31,10 @@ test("keys, modifiers and sequences", () => {
     ["escape"],
   )
   assert.deepEqual(names("\x1b[999q"), [], "an unknown sequence is skipped whole")
+  assert.deepEqual(names("\x1b[27;1;99999999~"), [], "a code point past Unicode is skipped whole")
+  assert.deepEqual(names("\x1b[27;1;0~"), [], "code point zero is not a character")
+  assert.deepEqual(names("\x1b[27;1;55296~"), [], "a lone surrogate is not a character")
+  assert.deepEqual(names("\x1b[27;1;57344~"), [], "a kitty private code is not text here")
 })
 
 test("an escaped Enter keeps its alt modifier", () => {

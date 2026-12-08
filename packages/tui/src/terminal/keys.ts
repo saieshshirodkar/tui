@@ -331,7 +331,17 @@ function csiKey(params: string, final: string): Key | null {
   const event = eventOf(parts[1] ?? "")
   if (final === "~") {
     if (parts[0] === "27" && parts.length >= 3) {
-      return fromCodePoint(parseInt(parts[2] ?? "", 10) || 0, modifiers, event)
+      const point = parseInt(parts[2] ?? "", 10) || 0
+      // A code point outside Unicode has no character to type: skip the sequence whole.
+      if (
+        point < 1 ||
+        point > 0x10ffff ||
+        (point >= 0xd800 && point <= 0xdfff) ||
+        (point >= PRIVATE_START && point <= PRIVATE_END)
+      ) {
+        return null
+      }
+      return fromCodePoint(point, modifiers, event)
     }
     const name = tildeKeys[parts[0] ?? ""]
     return name ? key(name, "", modifiers, event) : null
