@@ -173,9 +173,10 @@ test("the graphics protocol's replies never become keys", () => {
   )
 })
 
-test("images use the graphics protocol in kitty and Ghostty, and not inside tmux or another terminal", () => {
+test("images use the graphics protocol in kitty, Ghostty and Rex, and not inside tmux or another terminal", () => {
   assert.ok(graphicsOf({ TERM: "xterm-kitty" }))
   assert.ok(graphicsOf({ TERM: "xterm-ghostty" }))
+  assert.ok(graphicsOf({ TERM: "xterm-rex", TERM_PROGRAM: "rex", COLORTERM: "truecolor" }))
   assert.ok(!graphicsOf({ TERM: "xterm-kitty", TMUX: "/tmp/tmux-1/default,1,0" }))
   assert.ok(!graphicsOf({ TERM: "screen-256color" }))
   // A terminal started from Ghostty keeps its TERM_PROGRAM.

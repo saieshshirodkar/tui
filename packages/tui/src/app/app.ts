@@ -153,7 +153,7 @@ const HOLD_WITHOUT_RELEASE = 500
 
 /**
  * Whether the terminal draws images with the kitty graphics protocol's placeholders, from its
- * environment: kitty and Ghostty do, and nothing inside tmux or screen, which don't pass it on.
+ * environment: kitty, Ghostty and Rex do, and nothing inside tmux or screen, which don't pass it on.
  * @internal
  */
 function graphicsOf(env: Record<string, string | undefined>) {
@@ -162,7 +162,7 @@ function graphicsOf(env: Record<string, string | undefined>) {
   }
   // TERM, which each terminal sets for what it runs: TERM_PROGRAM passes on to a terminal started
   // from another.
-  return env.TERM === "xterm-kitty" || env.TERM === "xterm-ghostty"
+  return env.TERM === "xterm-kitty" || env.TERM === "xterm-ghostty" || env.TERM === "xterm-rex"
 }
 
 // The arrow key the wheel moves a part with.
