@@ -6,6 +6,45 @@ import { clusterEnd, clusterWidth, scan } from "../text/text.ts"
 // Lines tested between looks at the clock.
 const BATCH = 1024
 
+// Searches whose value and query multiply past this resume from the prefix table instead of
+// restarting at every position. Below it, the direct scan is less work than the table.
+const RESUME_AFTER = 16384
+
+// The last query's prefix table, reused across lines: a filter tests one query against
+// every line, so the table is built once until the query changes.
+let foldedQuery = ""
+let foldedPrefix = new Int32Array(0)
+
+function folded(code: number) {
+  return code >= 0x41 && code <= 0x5a ? code + 0x20 : code
+}
+
+/**
+ * The prefix table for a folded pattern: entry `i` is the length of the longest prefix of the
+ * pattern that is also a suffix ending at `i`, so a mismatch resumes the scan from there
+ * instead of restarting it at every position.
+ */
+function prefixOf(query: string) {
+  if (query !== foldedQuery) {
+    foldedQuery = query
+    if (foldedPrefix.length < query.length) {
+      foldedPrefix = new Int32Array(query.length)
+    }
+    foldedPrefix[0] = 0
+    let matched = 0
+    for (let at = 1; at < query.length; at++) {
+      while (matched > 0 && folded(query.charCodeAt(at)) !== folded(query.charCodeAt(matched))) {
+        matched = foldedPrefix[matched - 1] ?? 0
+      }
+      if (folded(query.charCodeAt(at)) === folded(query.charCodeAt(matched))) {
+        matched++
+      }
+      foldedPrefix[at] = matched
+    }
+  }
+  return foldedPrefix
+}
+
 /** Whether a query has a capital letter: then it matches case, and otherwise it ignores it. */
 function matchesCase(query: string) {
   for (let index = 0; index < query.length; index++) {
@@ -30,6 +69,30 @@ function findMatch(value: string, query: string, from: number = 0) {
     return value.indexOf(query, from)
   }
   const length = query.length
+  if (value.length * length > RESUME_AFTER) {
+    const prefix = prefixOf(query)
+    let at = Math.max(0, from)
+    let matched = 0
+    while (at < value.length) {
+      // The query has no capital letter on this path, so its codes are already folded.
+      let code = value.charCodeAt(at)
+      if (code >= 0x41 && code <= 0x5a) {
+        code += 0x20
+      }
+      if (code === query.charCodeAt(matched)) {
+        at++
+        matched++
+        if (matched === length) {
+          return at - length
+        }
+      } else if (matched > 0) {
+        matched = prefix[matched - 1] ?? 0
+      } else {
+        at++
+      }
+    }
+    return -1
+  }
   const first = query.charCodeAt(0)
   const last = value.length - length
   for (let at = Math.max(0, from); at <= last; at++) {

@@ -49,6 +49,13 @@ test("a query without a capital ignores case; one with a capital matches it", ()
   assert.equal(findMatch("abc", ""), -1)
 })
 
+test("a long line is searched without restarting at every position", () => {
+  const line = "a".repeat(200000)
+  assert.equal(findMatch(line, "a".repeat(2000) + "b"), -1)
+  assert.equal(findMatch(line + "B", "a".repeat(2000) + "b"), 198000)
+  assert.equal(findMatch(line, "a".repeat(2000) + "b", 199000), -1)
+})
+
 test("a filter finds every match however its work is split, as the list grows and the query changes", () => {
   const lines = linesOf(5000)
   const filter = createFilter()
