@@ -622,6 +622,9 @@ function inline(source: string, flags: number, out: Piece[]) {
   const closers = closingNames(source)
   const hasClose = source.includes(")")
   let table: ScanTable | null = null
+  // Markers that scanned to the end without a valid closer. Whether a candidate closes depends
+  // only on the candidate, so no later opener of the same marker can close either.
+  const dead = new Set<string>()
   let plain = ""
   const flush = () => {
     if (plain) {
@@ -672,7 +675,7 @@ function inline(source: string, flags: number, out: Piece[]) {
         !(char === "~" && run !== 2)
       if (opens) {
         const marker = char.repeat(run)
-        let close = source.indexOf(marker, index + run)
+        let close = dead.has(marker) ? -1 : source.indexOf(marker, index + run)
         while (close > 0) {
           const inside = source[close - 1]
           const next = source[close + run] ?? " "
@@ -693,6 +696,7 @@ function inline(source: string, flags: number, out: Piece[]) {
           index = close + run
           continue
         }
+        dead.add(marker)
       }
       plain += char.repeat(run)
       index += run

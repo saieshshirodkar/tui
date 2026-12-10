@@ -222,6 +222,13 @@ test("deeply nested quotes and lists lay their words out instead of overflowing"
   }
 })
 
+test("emphasis that never closes is text, and does not stop another marker", () => {
+  const lines = markdown.lines("*a ".repeat(2000) + "_fine_", 80)
+  const text = rows(lines).join(" ")
+  assert.ok(text.includes("*a *a"), "the unclosed markers are laid out as text")
+  assert.ok(text.endsWith("fine"), "another marker after them still parses")
+})
+
 test("a source is laid out once for each width", () => {
   const source = "Some **text**"
   assert.equal(markdown.lines(source, 30), markdown.lines(source, 30))
