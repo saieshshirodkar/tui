@@ -225,10 +225,10 @@ function anyMoves() {
   }
   const grid = new Map(tiles.map((tile) => [tile.y * SIZE + tile.x, tile.value]))
   for (const tile of tiles) {
-    if (grid.get(tile.y * SIZE + tile.x + 1) === tile.value) {
+    if (tile.x + 1 < SIZE && grid.get(tile.y * SIZE + tile.x + 1) === tile.value) {
       return true
     }
-    if (grid.get((tile.y + 1) * SIZE + tile.x) === tile.value) {
+    if (tile.y + 1 < SIZE && grid.get((tile.y + 1) * SIZE + tile.x) === tile.value) {
       return true
     }
   }
@@ -500,8 +500,8 @@ function view(frame: Frame) {
     const target = won && !keepGoing ? OVERLAY_WON : OVERLAY
     const share = clamp01((now - messageAt - OVERLAY_DELAY_MS) / OVERLAY_FADE_MS)
     const back = mix(target, BOARD, share)
-    paint(frame, board, { bg: back })
     if (share > 0) {
+      paint(frame, board, { bg: back })
       const isWon = won && !keepGoing
       const mid = board.y + Math.floor(boardH * 0.44)
       centered(frame, board.x, mid, isWon ? "You win!" : "Game over!", boardW, {
