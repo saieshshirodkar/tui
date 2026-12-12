@@ -63,46 +63,48 @@ function itemsOf(props: SelectProps) {
   return props.items ?? NO_ITEMS
 }
 
-function createSelect() {
-  // Each distinct value is looked up once per frame: Content asks for the chosen and current
-  // values, and every drawn row asks for both again. Like the tree's row cache, the lookups are
-  // what the last draw saw: an in-place edit is picked up after a redraw, not between frames.
-  function indexOfValue(
-    state: SelectState,
-    items: readonly ListboxItem[],
-    value: string,
-    generation: number,
+// Each distinct value is looked up once per frame: Content asks for the chosen and current
+// values, and every drawn row asks for both again. Like the tree's row cache, the lookups are
+// what the last draw saw: an in-place edit is picked up after a redraw, not between frames.
+function indexOfValue(
+  state: SelectState,
+  items: readonly ListboxItem[],
+  value: string,
+  generation: number,
+) {
+  if (
+    generation !== state.lookupGeneration ||
+    items !== state.lookupItems ||
+    items.length !== state.lookupLength
   ) {
-    if (
-      generation !== state.lookupGeneration ||
-      items !== state.lookupItems ||
-      items.length !== state.lookupLength
-    ) {
-      state.lookupGeneration = generation
-      state.lookupItems = items
-      state.lookupLength = items.length
-      state.lookups.clear()
-    }
-    const cached = state.lookups.get(value)
-    if (cached !== undefined) {
-      return cached
-    }
-    const index = items.findIndex((item) => item.value === value)
-    state.lookups.set(value, index)
-    return index
+    state.lookupGeneration = generation
+    state.lookupItems = items
+    state.lookupLength = items.length
+    state.lookups.clear()
   }
-  function currentOf(state: SelectState, props: SelectProps, generation: number) {
-    const items = itemsOf(props)
-    const highlighted = state.highlighted.get()
-    if (indexOfValue(state, items, highlighted, generation) >= 0) {
-      return highlighted
-    }
-    const chosen = state.value.get()
-    if (indexOfValue(state, items, chosen, generation) >= 0) {
-      return chosen
-    }
-    return items[0]?.value || ""
+  const cached = state.lookups.get(value)
+  if (cached !== undefined) {
+    return cached
   }
+  const index = items.findIndex((item) => item.value === value)
+  state.lookups.set(value, index)
+  return index
+}
+
+function currentOf(state: SelectState, props: SelectProps, generation: number) {
+  const items = itemsOf(props)
+  const highlighted = state.highlighted.get()
+  if (indexOfValue(state, items, highlighted, generation) >= 0) {
+    return highlighted
+  }
+  const chosen = state.value.get()
+  if (indexOfValue(state, items, chosen, generation) >= 0) {
+    return chosen
+  }
+  return items[0]?.value || ""
+}
+
+function createSelect() {
   return definePrimitive({
     name: "select",
     raised: true,
