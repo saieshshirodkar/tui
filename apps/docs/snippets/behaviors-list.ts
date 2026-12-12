@@ -8,7 +8,7 @@ const entries = [
 ]
 let highlighted = ""
 let selected: readonly string[] = []
-const collection = createCollection({ entries: () => entries })
+const collection = createCollection({ items: () => entries })
 const list = createList({
   collection,
   highlighted: {
