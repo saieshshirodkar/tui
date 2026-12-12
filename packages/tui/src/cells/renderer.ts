@@ -501,9 +501,9 @@ function createRenderer(styles: Styles, options: RendererOptions = {}) {
     out.length = 0
     let last = -1
     for (let y = 0; y < next.rows; y++) {
-      const row = rowText(next, y).trimEnd()
-      plainRows[y] = row
-      if (row.length > 0) {
+      const trimmed = rowText(next, y).trimEnd()
+      plainRows[y] = trimmed
+      if (trimmed.length > 0) {
         last = y
       }
     }
