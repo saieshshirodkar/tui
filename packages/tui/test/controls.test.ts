@@ -622,7 +622,36 @@ test("an open select looks each value up once per frame, not once per row", () =
   reads = 0
   app.frame.redraw()
   app.settle()
-  assert.ok(reads < items.length * 6, `${reads} value reads to draw the open select once`)
+  assert.ok(reads < items.length * 2, `${reads} value reads to draw the open select once`)
+})
+
+test("an open select moves from an in-place edit on the next arrow, with no redraw", () => {
+  const live = [
+    { value: "apple", label: "Apple" },
+    { value: "banana", label: "Banana" },
+    { value: "cherry", label: "Cherry" },
+  ]
+  let highlighted = ""
+  const app = createTestApp({
+    columns: 40,
+    rows: 4,
+    view: (frame) =>
+      Select.Root(
+        frame,
+        {
+          id: "pick",
+          items: live,
+          defaultOpen: true,
+          defaultValue: "banana",
+          defaultHighlighted: "banana",
+          onHighlight: (value) => (highlighted = value),
+        },
+        (root) => Select.Content(root, frame.rect),
+      ),
+  })
+  live[1] = { value: "berry", label: "Berry" }
+  app.press("down")
+  assert.equal(highlighted, "berry")
 })
 
 test("an open select reads loop from the current props", () => {
