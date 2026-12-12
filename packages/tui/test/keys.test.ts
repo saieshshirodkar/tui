@@ -233,6 +233,17 @@ test("an oversize APC reply is discarded whole, never typed", () => {
   )
 })
 
+test("an oversize reply after Enter does not take Enter's alone flag", () => {
+  const reader = createKeyReader()
+  const [enter] = reader.read("\r\x1b]52;c;" + "x".repeat(300) + "\x1b")
+  assert.equal(enter?.name, "enter")
+  assert.equal(enter?.alone, true, "the held reply Esc is not a second keystroke")
+  assert.deepEqual(
+    reader.read("\\y").map((key) => key.text),
+    ["y"],
+  )
+})
+
 test("a flush discards a trailing Esc held for a split ST, with no escape key", () => {
   const reader = createKeyReader()
   assert.deepEqual(reader.read("\x1b]52;c;" + "x".repeat(300) + "\x1b"), [])
