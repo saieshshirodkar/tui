@@ -461,10 +461,11 @@ function createKeyReader(options: KeyReaderOptions = {}) {
         const st = chunk.indexOf("\x1b\\", index)
         const close = bell < 0 ? st : st < 0 ? bell : Math.min(bell, st)
         if (close < 0) {
-          // An ST can arrive split across reads: keep a trailing Esc whole for the next read.
-          // Otherwise hold the introducer, which arms the deadline that ends the discard.
+          // An ST can arrive split across reads: keep a trailing Esc whole for the next read,
+          // attached to the introducer so it never reads as a held lone Esc keystroke. Otherwise
+          // hold the introducer, which arms the deadline that ends the discard.
           if (chunk.endsWith(ESC) && chunk.length - 1 >= index) {
-            holdFor(ESC, sequenceDelay)
+            holdFor(discarding + ESC, sequenceDelay)
           } else {
             holdFor(discarding, sequenceDelay)
           }
