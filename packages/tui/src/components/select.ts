@@ -185,7 +185,13 @@ function createSelect() {
         // Navigation and typeahead read the items themselves, so an edit anywhere
         // in an array changed in place is seen on the next key.
         const all = items()
-        const at = current()
+        const highlightedValue = state.highlighted.get()
+        const chosenValue = state.value.get()
+        const at = all.some((item) => item.value === highlightedValue)
+          ? highlightedValue
+          : all.some((item) => item.value === chosenValue)
+            ? chosenValue
+            : all[0]?.value || ""
         const from = all.findIndex((item) => item.value === at)
         const index = navigationMoveIndex(navigation, all.length, from, key)
         const moved = index === null ? null : (all[index]?.value ?? null)
