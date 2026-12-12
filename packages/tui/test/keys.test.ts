@@ -233,6 +233,16 @@ test("an oversize APC reply is discarded whole, never typed", () => {
   )
 })
 
+test("a flush discards a trailing Esc held for a split ST, with no escape key", () => {
+  const reader = createKeyReader()
+  assert.deepEqual(reader.read("\x1b]52;c;" + "x".repeat(300) + "\x1b"), [])
+  assert.deepEqual(reader.flush(), [])
+  assert.deepEqual(
+    reader.read("y").map((key) => key.text),
+    ["y"],
+  )
+})
+
 test("a flush ends an oversize discard, so later keys arrive", () => {
   const reader = createKeyReader()
   assert.deepEqual(reader.read("\x1b]52;c;" + "x".repeat(300)), [])
