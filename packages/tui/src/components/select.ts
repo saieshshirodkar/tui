@@ -53,6 +53,10 @@ interface SelectState {
   open: Controllable<boolean>
   highlighted: Controllable<string>
   offset: number
+  lookupGeneration: number
+  lookupItems: readonly ListboxItem[]
+  lookupLength: number
+  lookups: Map<string, number>
 }
 
 function itemsOf(props: SelectProps) {
@@ -61,34 +65,40 @@ function itemsOf(props: SelectProps) {
 
 function createSelect() {
   // Each distinct value is looked up once per frame: Content asks for the chosen and current
-  // values, and every drawn row asks for both again.
-  let lookupGeneration = -1
-  let lookupItems: readonly ListboxItem[] = NO_ITEMS
-  let lookupLength = -1
-  const lookups = new Map<string, number>()
-  function indexOfValue(items: readonly ListboxItem[], value: string, generation: number) {
-    if (generation !== lookupGeneration || items !== lookupItems || items.length !== lookupLength) {
-      lookupGeneration = generation
-      lookupItems = items
-      lookupLength = items.length
-      lookups.clear()
+  // values, and every drawn row asks for both again. Like the tree's row cache, the lookups are
+  // what the last draw saw: an in-place edit is picked up after a redraw, not between frames.
+  function indexOfValue(
+    state: SelectState,
+    items: readonly ListboxItem[],
+    value: string,
+    generation: number,
+  ) {
+    if (
+      generation !== state.lookupGeneration ||
+      items !== state.lookupItems ||
+      items.length !== state.lookupLength
+    ) {
+      state.lookupGeneration = generation
+      state.lookupItems = items
+      state.lookupLength = items.length
+      state.lookups.clear()
     }
-    const cached = lookups.get(value)
+    const cached = state.lookups.get(value)
     if (cached !== undefined) {
       return cached
     }
     const index = items.findIndex((item) => item.value === value)
-    lookups.set(value, index)
+    state.lookups.set(value, index)
     return index
   }
   function currentOf(state: SelectState, props: SelectProps, generation: number) {
     const items = itemsOf(props)
     const highlighted = state.highlighted.get()
-    if (indexOfValue(items, highlighted, generation) >= 0) {
+    if (indexOfValue(state, items, highlighted, generation) >= 0) {
       return highlighted
     }
     const chosen = state.value.get()
-    if (indexOfValue(items, chosen, generation) >= 0) {
+    if (indexOfValue(state, items, chosen, generation) >= 0) {
       return chosen
     }
     return items[0]?.value || ""
@@ -120,6 +130,10 @@ function createSelect() {
       ),
       /** The first row in view while the list is open. */
       offset: 0,
+      lookupGeneration: -1,
+      lookupItems: NO_ITEMS,
+      lookupLength: -1,
+      lookups: new Map(),
     }),
     api: (context, state) => {
       const navigation = createNavigationState({
@@ -134,7 +148,7 @@ function createSelect() {
       }
       function value() {
         const chosen = state.value.get()
-        return indexOfValue(items(), chosen, context.generation()) >= 0 ? chosen : ""
+        return indexOfValue(state, items(), chosen, context.generation()) >= 0 ? chosen : ""
       }
       function openList(key: Key | null = null) {
         if (context.props().disabled === true) {
@@ -330,7 +344,7 @@ function createSelect() {
         const disabled = part.props.disabled === true
         const items = itemsOf(part.props)
         const chosenValue = part.state.value.get()
-        const chosenIndex = indexOfValue(items, chosenValue, part.frame.generation)
+        const chosenIndex = indexOfValue(part.state, items, chosenValue, part.frame.generation)
         const chosen = chosenIndex >= 0 ? chosenValue : ""
         const open = !disabled && part.state.open.get()
         const shown = chosen ? items[chosenIndex]?.label || chosen : (part.props.placeholder ?? "")
@@ -356,7 +370,7 @@ function createSelect() {
         }
         const rows = Math.max(0, part.rect.rows - 1)
         const at = currentOf(part.state, part.props, part.frame.generation)
-        const index = Math.max(0, indexOfValue(items, at, part.frame.generation))
+        const index = Math.max(0, indexOfValue(part.state, items, at, part.frame.generation))
         const offset = scrollIntoView(part.state.offset, index, rows, items.length)
         part.state.offset = offset
         for (let row = 0; row < rows && offset + row < items.length; row++) {
