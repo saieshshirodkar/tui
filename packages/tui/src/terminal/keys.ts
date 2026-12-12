@@ -667,6 +667,7 @@ function createKeyReader(options: KeyReaderOptions = {}) {
     if (pasting) {
       return []
     }
+    const dropping = discarding !== ""
     discarding = ""
     if (!held) {
       return []
@@ -676,6 +677,9 @@ function createKeyReader(options: KeyReaderOptions = {}) {
     held = ""
     heldDelay = 0
     heldAlone = false
+    if (dropping) {
+      return []
+    }
     if (prefix === ESC) {
       const escape = key("escape")
       escape.alone = alone
