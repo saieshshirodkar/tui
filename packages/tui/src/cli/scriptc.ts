@@ -4,6 +4,7 @@ import { createRequire } from "node:module"
 import { totalmem } from "node:os"
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { jsonWriter, outputWriter } from "./text.ts"
 
 // The compiler release a new project gets pinned to, and the one this command was tested against.
 const SCRIPTC_VERSION = "0.5.2"
@@ -236,24 +237,34 @@ function spawnMessage(tool: Scriptc, error: NodeJS.ErrnoException) {
   return `cannot run scriptc: ${error.message}`
 }
 
-/** Runs scriptc in this terminal and resolves with its exit code. @internal */
+/**
+ * Runs scriptc, passing its output through unharmed except for terminal control, and resolves with
+ * its exit code. With `json`, diagnostic values keep their characters as `\u` escapes instead.
+ * @internal
+ */
 async function runScriptc(
   tool: Scriptc,
   args: readonly string[],
-  options: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
+  options: { cwd?: string; env?: NodeJS.ProcessEnv; json?: boolean } = {},
 ) {
   const line = commandLine(tool, args)
   const child = spawn(line.command, line.args, {
     cwd: options.cwd,
     env: options.env,
-    stdio: "inherit",
+    stdio: ["inherit", "pipe", "pipe"],
     windowsVerbatimArguments: line.verbatim,
   })
+  child.stdout?.setEncoding("utf8")
+  child.stderr?.setEncoding("utf8")
+  const out = options.json ? jsonWriter(process.stdout) : outputWriter(process.stdout)
+  const err = outputWriter(process.stderr)
+  child.stdout?.on("data", out)
+  child.stderr?.on("data", err)
   return await new Promise<number>((resolvePromise, reject) => {
     child.on("error", (error: NodeJS.ErrnoException) => {
       reject(new CommandError(spawnMessage(tool, error)))
     })
-    child.on("exit", (code, signal) => {
+    child.on("close", (code, signal) => {
       if (signal === "SIGKILL") {
         reject(
           new CommandError(
