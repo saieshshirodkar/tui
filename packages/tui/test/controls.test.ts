@@ -190,11 +190,7 @@ test("typeahead over a long radio group reads each item once per keystroke", () 
     columns: 20,
     rows: 4,
     view: (frame) =>
-      RadioGroup.Root(
-        frame,
-        { id: "pick", items },
-        (root) => RadioGroup.Content(root, frame.rect),
-      ),
+      RadioGroup.Root(frame, { id: "pick", items }, (root) => RadioGroup.Content(root, frame.rect)),
   })
   app.screen()
   reads = 0

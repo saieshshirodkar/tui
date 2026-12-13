@@ -16,7 +16,7 @@ test("typeahead over a long group reads each item once per keystroke", () => {
     value: `item-${index}`,
     label: `Item ${index}`,
   }))
-  const items = new Proxy(backing, {
+  const counted = new Proxy(backing, {
     get(target, prop, receiver) {
       if (typeof prop === "string" && /^\d+$/.test(prop)) {
         reads++
@@ -28,10 +28,8 @@ test("typeahead over a long group reads each item once per keystroke", () => {
     columns: 20,
     rows: 4,
     view: (frame) =>
-      CheckboxGroup.Root(
-        frame,
-        { id: "steps", items },
-        (root) => CheckboxGroup.Content(root, frame.rect),
+      CheckboxGroup.Root(frame, { id: "steps", items: counted }, (root) =>
+        CheckboxGroup.Content(root, frame.rect),
       ),
   })
   app.screen()
